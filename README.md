@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Real-Time Typing Game (Next.js + Socket.io)
 
-## Getting Started
+Simple full-stack typeracer project:
+- Next.js App Router
+- custom Node server
+- Socket.io
+- TypeScript
+- in-memory game state (no database)
 
-First, run the development server:
+## Requirements
+
+- Node.js 20+
+- npm
+
+## Run Locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+App URL: `http://localhost:3000`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Game Flow
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. A player enters a name and joins.
+2. Starting a round sets a global timer (default: 60s).
+3. All players type the same sentence.
+4. The server updates live:
+- `progress`
+- `accuracy`
+- `wpm`
+- `finish time`
+5. The round ends when:
+- time runs out, or
+- the first player finishes the sentence.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+- `npm run dev` - starts custom server (`server/index.ts`) + Next.js
+- `npm run lint` - runs ESLint
+- `npm run build` - production build
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```txt
+app/                # Next.js App Router
+components/         # UI (join, timer, typing area, leaderboard)
+lib/                # Socket.io client helper
+server/             # custom server + realtime game logic
+types/              # shared TypeScript types (client + server)
+```
 
-## Deploy on Vercel
+## Key Files
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `server/index.ts` - HTTP server startup and Socket.io setup
+- `server/socket-handlers.ts` - socket events and round logic
+- `server/game-state.ts` - global in-memory `GameState`
+- `components/game-client.tsx` - main client component
+- `types/game.ts` - `Player` and `GameState` models
+- `types/socket.ts` - socket event contracts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Notes
+
+- No database: restarting the server resets game state.
+- The real-time WebSocket layer was initially scaffolded with AI assistance and then reviewed and validated manually.
