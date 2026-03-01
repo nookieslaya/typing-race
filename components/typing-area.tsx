@@ -1,3 +1,4 @@
+// Props for typing area.
 type TypingAreaProps = {
   sentence: string;
   typedText: string;
@@ -5,7 +6,7 @@ type TypingAreaProps = {
   onTypedTextChange: (value: string) => void;
 };
 
-// Main typing input area where player sends progress updates.
+// Displays the sentence and the typing input.
 export function TypingArea({
   sentence,
   typedText,

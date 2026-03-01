@@ -10,8 +10,10 @@ import {
 } from "./game-state";
 import type { ClientToServerEvents, ServerToClientEvents } from "../types/socket";
 
+// Global round timer (single room).
 let roundTimer: NodeJS.Timeout | null = null;
 
+// Counts correct prefix characters for progress.
 const countCorrectPrefixCharacters = (typedText: string, sentence: string): number => {
   const maxChars = Math.min(typedText.length, sentence.length);
   let correctPrefix = 0;
@@ -27,6 +29,7 @@ const countCorrectPrefixCharacters = (typedText: string, sentence: string): numb
   return correctPrefix;
 };
 
+// Counts fully correct words (used for WPM).
 const countCorrectWords = (typedText: string, sentence: string): number => {
   const sentenceWords = sentence.trim().split(/\s+/);
   const typedWords = typedText.trim().split(/\s+/);
@@ -35,7 +38,6 @@ const countCorrectWords = (typedText: string, sentence: string): number => {
     return 0;
   }
 
-  // Ignore the currently typed unfinished word unless user ended it with space.
   if (!typedText.endsWith(" ")) {
     typedWords.pop();
   }
@@ -52,16 +54,17 @@ const countCorrectWords = (typedText: string, sentence: string): number => {
   return correctWords;
 };
 
+// Ignores trailing whitespace in finish check.
 const normalizeForFinishCheck = (text: string): string => {
   return text.replace(/\s+$/g, "");
 };
 
+// Counts newly added wrong characters (simple accuracy model).
 const countNewMistakes = (
   previousText: string,
   nextText: string,
   sentence: string
 ): number => {
-  // Keep logic simple: count only newly appended wrong chars.
   if (nextText.length <= previousText.length) {
     return 0;
   }
@@ -76,6 +79,7 @@ const countNewMistakes = (
   return mistakes;
 };
 
+// Produces a fresh per-round stats object.
 const resetPlayerForCurrentRound = (): {
   typedText: string;
   correctWords: number;
@@ -96,7 +100,7 @@ const resetPlayerForCurrentRound = (): {
   };
 };
 
-// Socket server wrapper keeps real-time game logic separate from Next.js pages.
+// Registers all Socket.io handlers for the game.
 export const createSocketServer = (httpServer: HttpServer) => {
   const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
     cors: {
@@ -104,6 +108,7 @@ export const createSocketServer = (httpServer: HttpServer) => {
     },
   });
 
+  // Clears the active round timer.
   const clearRoundTimer = () => {
     if (roundTimer) {
       clearInterval(roundTimer);
@@ -111,6 +116,7 @@ export const createSocketServer = (httpServer: HttpServer) => {
     }
   };
 
+  // Ends the round and broadcasts final state.
   const finishRound = () => {
     finishRoundState();
     io.emit("round:finished");
@@ -118,6 +124,7 @@ export const createSocketServer = (httpServer: HttpServer) => {
     clearRoundTimer();
   };
 
+  // Emits remaining time once per second.
   const startRoundTimer = () => {
     clearRoundTimer();
 
@@ -139,15 +146,30 @@ export const createSocketServer = (httpServer: HttpServer) => {
     }, 1000);
   };
 
+  // One socket per browser tab.
   io.on("connection", (socket) => {
     socket.emit("game:state", gameState);
 
+    // Registers or updates a player name.
     socket.on("player:join", ({ name }) => {
       const trimmedName = name.trim();
       addPlayer(socket.id, trimmedName || `Player-${socket.id.slice(0, 4)}`);
       io.emit("game:state", gameState);
     });
 
+
+    // Updates player's ready status.
+    socket.on("player:ready", ({ ready }) => {
+		const player =
+			gameState.players[socket.id] ??
+			addPlayer(socket.id, `Player-${socket.id.slice(0, 4)}`)
+
+		player.isReady = ready
+		io.emit("game:state", gameState)
+	})
+
+    // Player sends current input (on each change).
+    // Updates typing progress for a player.
     socket.on("player:progress", ({ typedText }) => {
       if (gameState.status !== "running") {
         return;
@@ -196,6 +218,7 @@ export const createSocketServer = (httpServer: HttpServer) => {
       io.emit("game:state", gameState);
     });
 
+    // Starts a new round when requested by client.
     socket.on("round:start", () => {
       if (gameState.status === "running") {
         return;
@@ -207,6 +230,7 @@ export const createSocketServer = (httpServer: HttpServer) => {
       startRoundTimer();
     });
 
+    // Removes player on disconnect.
     socket.on("disconnect", () => {
       removePlayer(socket.id);
       io.emit("game:state", gameState);

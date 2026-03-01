@@ -1,6 +1,7 @@
 # Real-Time Typing Game (Next.js + Socket.io)
 
 Simple full-stack typeracer project:
+
 - Next.js App Router
 - custom Node server
 - Socket.io
@@ -27,11 +28,15 @@ App URL: `http://localhost:3000`
 2. Starting a round sets a global timer (default: 60s).
 3. All players type the same sentence.
 4. The server updates live:
+
 - `progress`
 - `accuracy`
 - `wpm`
 - `finish time`
+- `ready` status (isReady)
+
 5. The round ends when:
+
 - time runs out, or
 - the first player finishes the sentence.
 

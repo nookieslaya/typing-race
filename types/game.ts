@@ -1,4 +1,3 @@
-// Shared player model used by both server and client.
 export type Player = {
   id: string;
   name: string;
@@ -10,11 +9,11 @@ export type Player = {
   mistakes: number;
   finishTimeSeconds: number | null;
   activeRound: number;
+  isReady: boolean;
 };
 
 export type RoundStatus = "waiting" | "running" | "finished";
 
-// In-memory game state for one global typing room.
 export type GameState = {
   sentence: string;
   roundDurationSeconds: number;
